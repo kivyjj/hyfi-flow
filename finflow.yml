@@ -1,0 +1,36 @@
+name: mdfm
+channels:
+  - pytorch
+  - nvidia
+  - defaults
+dependencies:
+  - python=3.10
+  - pytorch
+  - matplotlib
+  - numpy
+  - pip
+  - pip:
+    - pandas
+    - scikit-learn
+    - scipy
+    - icecream
+    - xlrd
+    - tomli-w
+    - tomli==2.0.1
+    - category_encoders
+    - imbalanced-learn
+    - kaggle
+    - transformers
+    - datasets
+    - peft==0.9.0
+    - ml_collections
+    - sdmetrics
+    - prdc
+    - rdt
+    - openpyxl
+    - xgboost
+    - wandb==0.17.3
+    - kaleido
+    - torch
+    - umap
+    - seaborn
