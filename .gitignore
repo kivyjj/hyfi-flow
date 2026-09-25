@@ -1,0 +1,131 @@
+# ============ Python 相关 ============
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+*.whl
+.Python
+
+# ============ 虚拟环境 ============
+venv/
+env/
+.venv/
+ENV/
+env.bak/
+venv.bak/
+
+# ============ IDE 配置 ============
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+.vscode/
+.idea/
+
+# ============ Jupyter Notebook ============
+.ipynb_checkpoints/
+*.ipynb
+
+# ============ 数据文件（大文件） ============
+*.csv
+*.xlsx
+*.xls
+*.parquet
+*.feather
+*.db
+*.sqlite3
+*.sqlite
+*.pkl
+*.pickle
+*.joblib
+*.h5
+*.hdf5
+*.pth
+*.pt
+*.onnx
+*.pb
+*.tflite
+*.bin
+*.npy
+*.npz
+
+# ============ 模型文件 ============
+*.model
+*.weights
+*.h5
+*.ckpt
+checkpoints/
+models/
+*.pth
+*.pt
+.bkp
+
+# ============ 图片/视频/音频（如果不需要） ============
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.bmp
+*.tiff
+*.mp4
+*.avi
+*.mov
+*.mp3
+*.wav
+
+# ============ 压缩文件 ============
+*.zip
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+
+# ============ 日志文件 ============
+*.log
+logs/
+*.tmp
+tmp/
+
+# ============ WandB（重点！） ============
+wandb/
+wandb/*.log
+wandb/*.tmp
+wandb/*.wandb
+wandb/offline-*/
+wandb/run-*/
+.wandb/
+lightning_logs/
+mlruns/
+
+# ============ 环境变量和配置文件 ============
+.env
+.env.local
+.env.*.local
+config.local.yaml
+config.local.yml
+
+# ============ 测试和覆盖率 ============
+.coverage
+htmlcov/
+.tox/
+.pytest_cache/
+.cache/
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+
+# ============ 其他 ============
+*.bak
+*.orig
+*.tmp
+temp/
+outputs/
+results/

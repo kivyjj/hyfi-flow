@@ -18,10 +18,9 @@ def evaluate_ml_efficacy_tstr(real_num, real_cat, real_seq, real_mask,
 
     task_name = "Classification" if is_categorical_target else 'Regression'
     print("\n=======================================================")
-    print(f"🚀 开始执行下游机器学习效用评估 - {task_name}任务")
+    print(f"🚀 {task_name} task")
     print("  (TSTR: Train on Synthetic, Test on Real)")
 
-    # 1. 提取动态时序特征 (避免展平导致 XGBoost 崩溃)
     real_seq_nan = real_seq.copy()
     fake_seq_nan = fake_seq.copy()
     if real_mask is not None:
@@ -39,9 +38,7 @@ def evaluate_ml_efficacy_tstr(real_num, real_cat, real_seq, real_mask,
     real_seq_feats = np.hstack([real_seq_mean, real_seq_std])
     fake_seq_feats = np.hstack([fake_seq_mean, fake_seq_std])
 
-    # 2. 构造特征矩阵 X 和目标变量 y
     if is_categorical_target:
-        # --- 分类任务逻辑 ---
         y_real = real_cat[:, target_col_idx].astype(int)
         y_fake = fake_cat[:, target_col_idx].astype(int)
 
@@ -51,7 +48,6 @@ def evaluate_ml_efficacy_tstr(real_num, real_cat, real_seq, real_mask,
         X_real = np.hstack([real_num, X_real_cat, real_seq_feats])
         X_fake = np.hstack([fake_num, X_fake_cat, fake_seq_feats])
     else:
-        # --- 回归任务逻辑 (新增) ---
         y_real = real_num[:, target_col_idx].astype(float)
         y_fake = fake_num[:, target_col_idx].astype(float)
 
@@ -61,19 +57,15 @@ def evaluate_ml_efficacy_tstr(real_num, real_cat, real_seq, real_mask,
         X_real = np.hstack([X_real_num, real_cat, real_seq_feats])
         X_fake = np.hstack([X_fake_num, fake_cat, fake_seq_feats])
 
-    # 3. 划分真实的测试集 (Test on Real)
     if is_categorical_target:
-        # 分类任务需要 stratify 保证类别分布一致
         X_real_train, X_real_test, y_real_train, y_real_test = train_test_split(
             X_real, y_real, test_size=0.2, random_state=42, stratify=y_real
         )
     else:
-        # 回归任务是连续变量，不能使用 stratify
         X_real_train, X_real_test, y_real_train, y_real_test = train_test_split(
             X_real, y_real, test_size=0.2, random_state=42
         )
 
-    # 4. 配置 XGBoost 参数
     xgb_params = {
         'random_state': 42,
         'n_jobs': 1,
@@ -84,21 +76,20 @@ def evaluate_ml_efficacy_tstr(real_num, real_cat, real_seq, real_mask,
     if is_categorical_target:
         unique_classes = np.unique(y_real)
         num_classes = len(unique_classes)
-        xgb_params['objective'] = 'multi:softmax' if num_classes > 2 else 'binary:logistic'  # 修复二分类参数
+        xgb_params['objective'] = 'multi:softmax' if num_classes > 2 else 'binary:logistic'
         if num_classes > 2:
             xgb_params['num_class'] = num_classes
         xgb_params['eval_metric'] = 'mlogloss' if num_classes > 2 else 'logloss'
         ModelClass = xgb.XGBClassifier
     else:
-        # 回归任务的专属配置
         xgb_params['objective'] = 'reg:squarederror'
         xgb_params['eval_metric'] = 'rmse'
         ModelClass = xgb.XGBRegressor
 
     # ========================================================
-    # 5. TRTR: Train on Real, Test on Real (基准上限)
+    # 5. TRTR: Train on Real, Test on Real
     # ========================================================
-    print(">> 正在训练 TRTR (Oracle Baseline)...")
+    print(">> TRTR (Oracle Baseline)...")
     try:
         clf_real = ModelClass(**xgb_params)
         clf_real.fit(X_real_train, y_real_train)
@@ -115,13 +106,13 @@ def evaluate_ml_efficacy_tstr(real_num, real_cat, real_seq, real_mask,
             print(f"   [Oracle] TRTR MSE: {mse_real:.4f} | R²: {trtr_score:.4f}")
 
     except Exception as e:
-        print(f"⚠️ TRTR 训练失败: {e}")
-        trtr_score = 0.0001  # 避免分母为0
+        print(f"⚠️ TRTR failed: {e}")
+        trtr_score = 0.0001
 
     # ========================================================
-    # 6. TSTR: Train on Synthetic, Test on Real (你的模型)
+    # 6. TSTR: Train on Synthetic, Test on Real
     # ========================================================
-    print(">> 正在训练 TSTR (Your Synthetic Data)...")
+    print(">> TSTR (Your Synthetic Data)...")
     try:
         if is_categorical_target:
             le_fake = LabelEncoder()
@@ -129,7 +120,7 @@ def evaluate_ml_efficacy_tstr(real_num, real_cat, real_seq, real_mask,
             num_classes_fake = len(le_fake.classes_)
 
             if num_classes_fake < 2:
-                print("   ⚠️ 严重模式坍缩 (Mode Collapse)! 生成数据只包含 1 个类别。")
+                print("   ⚠️ Mode Collapse")
                 y_pred_fake = np.full_like(y_real_test, le_fake.classes_[0])
                 tstr_score = f1_score(y_real_test, y_pred_fake, average='macro')
                 print(f"   [Ours/Baseline] TSTR F1-Score: {tstr_score:.4f}")
@@ -145,7 +136,6 @@ def evaluate_ml_efficacy_tstr(real_num, real_cat, real_seq, real_mask,
                 clf_fake = ModelClass(**xgb_params_fake)
                 clf_fake.fit(X_fake, y_fake_encoded)
 
-                # 预测并在预测后映射回原始真实的类别空间
                 y_pred_fake_encoded = clf_fake.predict(X_real_test)
                 if len(y_pred_fake_encoded.shape) > 1 and y_pred_fake_encoded.shape[1] > 1:
                     y_pred_fake_encoded = np.argmax(y_pred_fake_encoded, axis=1)
@@ -163,20 +153,19 @@ def evaluate_ml_efficacy_tstr(real_num, real_cat, real_seq, real_mask,
             print(f"   [Ours/Baseline] TSTR MSE: {mse_fake:.4f} | R²: {tstr_score:.4f}")
 
     except Exception as e:
-        print(f"⚠️ TSTR 训练失败: {e}")
+        print(f"⚠️ TSTR failed: {e}")
         tstr_score = 0.0
 
     # ========================================================
-    # 7. 计算效用保留率 (Utility Retention Rate)
+    # 7. Utility Retention Rate
     # ========================================================
-    # 规避 R2 为负数的极端情况（说明模型比直接猜平均值还差）
     trtr_eval = max(trtr_score, 0.0001)
     tstr_eval = max(tstr_score, 0.0)
 
     retention_rate = tstr_eval / trtr_eval
 
     metric_name = "F1-Score" if is_categorical_target else "R²"
-    print(f"\n🏆 下游机器学习效用保留率 ({metric_name} Retention): {retention_rate * 100:.2f}%")
+    print(f"\n🏆 TSTR ({metric_name} Retention): {retention_rate * 100:.2f}%")
     print("=======================================================\n")
 
     try:

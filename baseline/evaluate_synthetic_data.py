@@ -14,15 +14,12 @@ from sklearn.neighbors import NearestNeighbors
 
 def evaluate_generation_metrics(real_num, real_cat, real_seq, real_seq_padding_mask,
                                 fake_num, fake_cat, fake_seq):
-    """
-    全模态、三维一体生成评估体系 (Universal Evaluation Engine)
-    用于主模型和所有 Baseline 的公平打分。
-    """
-    print("\n--- 🚀 开始执行全模态统一评估 (Universal Evaluation) ---")
+
+    print("\n--- 🚀 Universal Evaluation ---")
 
     batch_size, seq_len, seq_feats = fake_seq.shape
     # ========================================================
-    # 0. 全局数据预处理与 Padding 对齐
+    # 0. preprocess
     # ========================================================
     if real_seq_padding_mask is not None:
         pad_mask_np = np.expand_dims(real_seq_padding_mask, axis=-1)
@@ -45,9 +42,9 @@ def evaluate_generation_metrics(real_num, real_cat, real_seq, real_seq_padding_m
         fake_seq_nan = np.where(pad_mask_bool, np.nan, fake_seq_nan)
 
     # ========================================================
-    # 1. 单模态保真度 (Tabular TVD, SDMetrics, Seq ACF)
+    # 1. Tabular TVD, SDMetrics, Seq ACF
     # ========================================================
-    print(">> 1. 正在计算单模态保真度 (TVD, ACF)...")
+    print(">> 1. TVD, ACF...")
 
     # 1.A Tabular Categorical (Total Variation Distance)
     tab_cat_tvd = []
@@ -63,7 +60,7 @@ def evaluate_generation_metrics(real_num, real_cat, real_seq, real_seq_padding_m
     tab_cat_fidelity = np.mean(tab_cat_tvd) if tab_cat_tvd else 1.0
 
     # 1.B SDMETRICS (Tabular Only)
-    print(">> 1.B 正在运行 SDMetrics (Tabular Only)...")
+    print(">> 1.B SDMetrics (Tabular Only)...")
     num_dim = real_num.shape[1]
     cat_dim = real_cat.shape[1]
     col_names = [f"num_{i}" for i in range(num_dim)] + [f"cat_{i}" for i in range(cat_dim)]
@@ -97,10 +94,9 @@ def evaluate_generation_metrics(real_num, real_cat, real_seq, real_seq_padding_m
             sdv_trend_score = details[details['Property'] == 'Column Pair Trends']['Score'].iloc[0]
 
     # 1.C Sequence Autocorrelation Error (ACF-MAE)
-    print(">> 1.C 正在计算时序动态比率 (ACF)...")
+    print(">> 1.C ACF...")
 
     def compute_acf(seq, max_lag=5):
-        """计算序列的平均一阶到多阶自相关系数"""
         acfs = []
         for lag in range(1, max_lag + 1):
             seq_t = seq[:, lag:]
@@ -132,9 +128,9 @@ def evaluate_generation_metrics(real_num, real_cat, real_seq, real_seq_padding_m
     seq_acf_mae = np.mean(acf_errors) if acf_errors else 1.0
 
     # ========================================================
-    # 维度 2: 跨模态关联性 (CMCD)
+    # evaluation 2: CMCD
     # ========================================================
-    print(">> 2. 正在计算跨模态特征相关性差异 (CMCD)...")
+    print(">> 2. CMCD...")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", category=RuntimeWarning)
         real_seq_mean = np.nanmean(real_seq_nan, axis=1)
@@ -159,32 +155,30 @@ def evaluate_generation_metrics(real_num, real_cat, real_seq, real_seq_padding_m
 
     sample_size = min(2000, real_tab.shape[0], fake_tab.shape[0])
 
-    # 真实数据抽样
     idx_real = np.random.choice(real_tab.shape[0], sample_size, replace=False)
     sample_real_tab = real_tab[idx_real]
     sample_real_seq = real_seq_features[idx_real]
 
-    # 合成数据抽样
     idx_fake = np.random.choice(fake_tab.shape[0], sample_size, replace=False)
     sample_fake_tab = fake_tab[idx_fake]
     sample_fake_seq = fake_seq_features[idx_fake]
 
-    # 计算真实的跨模态 HSIC
+    # HSIC
     real_hsic = compute_hsic(sample_real_tab, sample_real_seq)
 
-    # 计算合成的跨模态 HSIC
+    # HSIC
     fake_hsic = compute_hsic(sample_fake_tab, sample_fake_seq)
 
-    # 计算差异：Cross-Modal HSIC Difference (CMHD)
+    # Cross-Modal HSIC Difference (CMHD)
     diff = np.abs(real_hsic - fake_hsic)/(real_hsic + fake_hsic + 1e-8)
     ratio = fake_hsic / (real_hsic + 1e-8)
     strenth_penalty = max(0.0, 0.5 - ratio)
     cross_modal_corr_diff = diff + 0.5 * strenth_penalty
 
     # ========================================================
-    # 维度 3: 联合分布的多样性 (JDDR)
+    # 3: JDDR
     # ========================================================
-    print(">> 3. 正在计算联合流形多样性比率 (Joint Diversity Ratio)...")
+    print(">> 3. Joint Diversity Ratio...")
     sample_limit = 5000
     real_n_samples = real_seq_valid.shape[0]
     fake_n_samples = fake_seq_valid.shape[0]
@@ -211,9 +205,9 @@ def evaluate_generation_metrics(real_num, real_cat, real_seq, real_seq_padding_m
     joint_div_ratio = mean_fake_div / mean_real_div if mean_real_div > 0 else 0.0
 
     # ========================================================
-    # 维度 4: Privacy Evaluation (DCR & NNDR)
+    # 4: Privacy Evaluation (DCR & NNDR)
     # ========================================================
-    print(">> 4. 正在计算隐私指标 (DCR, NNDR)...")
+    print(">> 4. DCR, NNDR...")
 
     real_joint = np.hstack([
         real_tab,
@@ -252,18 +246,12 @@ def evaluate_generation_metrics(real_num, real_cat, real_seq, real_seq_padding_m
     }
 
 def compute_hsic(X, Y):
-    """
-    计算两个变量矩阵 X 和 Y 之间的 HSIC 值。
-    已内置 StandardScaler 保证核函数计算的绝对稳定。
-    自动使用经验法则推断 gamma (1 / n_features)。
-    """
-    # 强制标准化，防止大尺度特征吞噬距离
+
     X_scaled = StandardScaler().fit_transform(X)
     Y_scaled = StandardScaler().fit_transform(Y)
 
     n = X_scaled.shape[0]
 
-    # 使用 1.0 / n_features 作为默认 gamma，防止维度灾难
     gamma_x = 1.0 / X_scaled.shape[1] if X_scaled.shape[1] > 0 else 1.0
     gamma_y = 1.0 / Y_scaled.shape[1] if Y_scaled.shape[1] > 0 else 1.0
 

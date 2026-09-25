@@ -1,8 +1,8 @@
 import pandas as pd
 from config import config
 from pathlib import Path
-import finflow.utils as utils
-from finflow.trainer import Trainer
+import hyfi_flow.utils as utils
+from hyfi_flow.trainer import Trainer
 from torch.utils.data import DataLoader, random_split
 import random
 import numpy as np
