@@ -1,8 +1,6 @@
 # HyFi-Flow
 
-Research code for generating hybrid financial records that combine a static tabular profile (numerical and categorical fields) with a per-entity time series. A joint encoder maps both modalities into a latent vector, a continuous flow-matching model is trained in that space, and a decoder reconstructs tabular features and sequences from unconditional latent draws.
-
-This README describes the repository as it currently exists. It does not report experimental results or attach a paper citation or license, because those are not provided in the tree.
+Research code for HyFi-Flow: Dependency-Preserving Latent Generation for Hybrid Financial Data Synthesis
 
 ## Repository layout
 
