@@ -113,8 +113,8 @@ def run_sdv_baseline(model_type, real_num, real_cat, real_seq, real_mask, config
     epochs = getattr(config, 'epochs', 60)
 
     wandb.init(
-        project="FinFlow-Gate-Synthesis_FM",
-        name=f"Baseline_{model_type}",
+        project="HyFi-Flow-Gate-Synthesis_FM",
+        name=f"Baseline_{model_type}_{config.dataname}",
         config={"Model": model_type, "Epochs": epochs, "Batch_Size": config.batch_size}
     )
 
@@ -164,7 +164,7 @@ def run_tabddpm_baseline(real_num, real_cat, real_seq, real_mask, config, prepro
 
     wandb.init(
         project="HyFi-Flow-Gate-Synthesis_FM",
-        name="Baseline_TabDDPM",
+        name=f"Baseline_TabDDPM_{config.dataname}",
         config={"Model": "TabDDPM", "Iterations": ddpm_n_iter, "Batch_Size": config.batch_size}
     )
 
@@ -215,7 +215,7 @@ def run_synthcity_ts_baseline(model_name, real_num, real_cat, real_seq, real_mas
 
     wandb.init(
         project="HyFi-flow-Gate-Synthesis_FM",
-        name=f"Baseline_{display_name}",
+        name=f"Baseline_{display_name}_{config.dataname}",
         config={"Model": f"{display_name} (Synthcity)", "Iterations": ts_n_iter}
     )
 

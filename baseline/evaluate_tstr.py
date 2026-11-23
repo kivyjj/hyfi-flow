@@ -57,6 +57,16 @@ def evaluate_ml_efficacy_tstr(real_num, real_cat, real_seq, real_mask,
         X_real = np.hstack([X_real_num, real_cat, real_seq_feats])
         X_fake = np.hstack([X_fake_num, fake_cat, fake_seq_feats])
 
+    print("\n--- 正在排查导致 2 倍偏差的特征 ---")
+    for i in range(X_real.shape[1]):
+        r_m = X_real[:, i].mean()
+        f_m = X_fake[:, i].mean()
+        if abs(r_m) > 1e-5:
+            ratio = f_m / r_m
+            # 打印比例明显偏离 1.0 的特征（比如接近 0.5 或者接近 2.0）
+            if abs(ratio - 1.0) > 0.3:
+                print(f"💥 异常特征 [列索引 {i}]: 真实均值={r_m:.2f} | 生成均值={f_m:.2f} | 比值={ratio:.2f}")
+    print("-----------------------------------\n")
     if is_categorical_target:
         X_real_train, X_real_test, y_real_train, y_real_test = train_test_split(
             X_real, y_real, test_size=0.2, random_state=42, stratify=y_real
@@ -147,6 +157,9 @@ def evaluate_ml_efficacy_tstr(real_num, real_cat, real_seq, real_mask,
             clf_fake = ModelClass(**xgb_params)
             clf_fake.fit(X_fake, y_fake)
             y_pred_fake = clf_fake.predict(X_real_test)
+            print(f"   [Debug] 真实测试集 y_real_test : 均值={y_real_test.mean():.1f}, 标准差={y_real_test.std():.1f}")
+            print(f"   [Debug] 真实基准预测 y_pred_real: 均值={y_pred_real.mean():.1f}, 标准差={y_pred_real.std():.1f}")
+            print(f"   [Debug] 合成数据预测 y_pred_fake: 均值={y_pred_fake.mean():.1f}, 标准差={y_pred_fake.std():.1f}")
 
             mse_fake = mean_squared_error(y_real_test, y_pred_fake)
             tstr_score = r2_score(y_real_test, y_pred_fake)

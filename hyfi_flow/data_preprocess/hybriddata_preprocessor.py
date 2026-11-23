@@ -30,23 +30,33 @@ class HybridDataPreprocessor:
         return table_numerical, table_categorical, seq_features, seq_padding_masks, cat_cardinalities, self.cat_encoders, self.table_scalers, self.seq_scalers
 
     def fit_transform_seq_data(self, common_ids, df_seq_filtered, id_col, id_to_index, seq_col, seq_columns):
+        for col in seq_columns:
+            scaler = StandardScaler()
+            # 获取该特征在整个数据集里的所有有效值进行全局拟合
+            all_valid_vals = df_seq_filtered[col].dropna().values.reshape(-1, 1)
+            if len(all_valid_vals) > 0:
+                scaler.fit(all_valid_vals)
+            self.seq_scalers[col] = scaler
         groups = df_seq_filtered.groupby(id_col)
         max_seq_len = groups.size().max()
         num_seq_features = len(seq_columns)
         seq_features = np.zeros((len(common_ids), max_seq_len, num_seq_features))
         seq_padding_masks = np.zeros((len(common_ids), max_seq_len))
+
         for id, group in groups:
+            if id not in id_to_index:
+                continue
             idx = id_to_index[id]
             group = group.sort_values(seq_col)
             seq_len = min(len(group), max_seq_len)
             seq_padding_masks[idx, :seq_len] = 1.0
+
             for f, col in enumerate(seq_columns):
                 raw_values = group[col].values[:seq_len]
                 clean_values = np.nan_to_num(raw_values, nan=0.0)
-                if col not in self.seq_scalers:
-                    self.seq_scalers[col] = StandardScaler()
-                scaled = self.seq_scalers[col].fit_transform(clean_values.reshape(-1, 1)).flatten()
+                scaled = self.seq_scalers[col].transform(clean_values.reshape(-1, 1)).flatten()
                 seq_features[idx, :seq_len, f] = scaled
+
         return seq_features, seq_padding_masks
 
     def fit_transform_tabular_data(self, df_table_filtered, id_col):

@@ -123,6 +123,9 @@ def evaluate_generation_metrics(real_num, real_cat, real_seq, real_seq_padding_m
 
         real_acf = compute_acf(real_feat_nan)
         fake_acf = compute_acf(fake_feat_nan)
+        feat_name = config.seq_columns[feat_idx] if feat_idx < len(config.seq_columns) else f"feat_{feat_idx}"
+        print(
+            f"   [ACF Breakdown] {feat_name:<10} | Real ACF: {real_acf:.4f} | Fake ACF: {fake_acf:.4f} | MAE: {abs(real_acf - fake_acf):.4f}")
         acf_errors.append(np.abs(real_acf - fake_acf))
 
     seq_acf_mae = np.mean(acf_errors) if acf_errors else 1.0
