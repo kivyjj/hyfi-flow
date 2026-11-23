@@ -12,6 +12,7 @@ import wandb
 import warnings
 from baseline.evaluate_tstr import evaluate_ml_efficacy_tstr
 from baseline.evaluate_synthetic_data import evaluate_generation_metrics
+from hyfi_flow.dependency_behavior_evaluator import DependencyBehaviorEvaluator
 
 
 class Trainer:
@@ -24,6 +25,8 @@ class Trainer:
         os.makedirs(self.save_dir, exist_ok=True)
         os.makedirs(os.path.join(self.save_dir, 'generated_data'), exist_ok=True)
         os.makedirs(os.path.join(self.save_dir, 'checkpoints'), exist_ok=True)
+        self.best_val_loss = float('inf')
+        self.best_epoch = -1
 
         self.optimizer = torch.optim.AdamW(
             self.system.parameters(),
@@ -44,7 +47,7 @@ class Trainer:
 
         wandb.init(
             project=project_name,
-            name=f"Run_MainModel_{int(t.time())}",
+            name=f"Run_MainModel_{config.dataname}",
             config=vars(config)
         )
 
@@ -163,14 +166,34 @@ class Trainer:
             self.history['val_loss'].append(val_loss)
             print(f"Summary - Epoch {epoch}: Train Loss: {train_loss:.6f}, Val Loss: {val_loss:.6f}")
 
+            # =========================================================
+            # 🎯 核心改进 1: 实时监控并保存历史最低 val_loss 模型
+            # =========================================================
+            if val_loss < self.best_val_loss:
+                self.best_val_loss = val_loss
+                self.best_epoch = epoch
+                self.save_checkpoint(epoch, is_best=True)
+
+            # 训练全部结束
             if epoch == config.epochs:
                 train_time = t.time() - start_time
-                print(f"🎉 completed！runtime: {train_time / 60:.2f} minutes")
-                self.save_checkpoint(epoch)
-                self.generate_and_save(epoch)
+                print("\n" + "=" * 80)
+                print(f"🎉 训练完成！耗时: {train_time / 60:.2f} 分钟")
+                print(f"🏆 全局最佳模型出现在 Epoch {self.best_epoch}，最低 Val Loss: {self.best_val_loss:.6f}")
+                print("=" * 80)
 
+                best_ckpt_path = os.path.join(self.save_dir, 'checkpoints', 'best_model.pt')
+                if os.path.exists(best_ckpt_path):
+                    print(f"🔄 正在加载最佳权重 (Epoch {self.best_epoch}) 进行最终数据生成与综合评估...")
+                    self.load_checkpoint(best_ckpt_path)
+                else:
+                    self.save_checkpoint(epoch)
+
+                # 使用最强权重生成数据与评测
+                self.generate_and_save(epoch)
                 latent_stats = self.analyze_latent_space(all_loader)
                 eval_metrics, eval_tstr, gen_time = self.evaluate(all_loader)
+                # self.validate_dependency_behavior(all_loader)
 
                 log_dict.update({
                     "Latent_Space/Avg_Correlation": latent_stats['avg_corr'],
@@ -356,6 +379,10 @@ class Trainer:
         # Step 3: TSTR
         # ========================================================
         print("------------------ TSTR Evaluation ---------------------")
+        print(
+            f"👉 真实数据 Orig_UPB: min={real_nums_np[:, config.target_col_idx].min():.1f}, max={real_nums_np[:, config.target_col_idx].max():.1f}, mean={real_nums_np[:, config.target_col_idx].mean():.1f}")
+        print(
+            f"👉 生成数据 Orig_UPB: min={gen_nums_np[:, config.target_col_idx].min():.1f}, max={gen_nums_np[:, config.target_col_idx].max():.1f}, mean={gen_nums_np[:, config.target_col_idx].mean():.1f}")
         tstr = evaluate_ml_efficacy_tstr(
             real_nums_np, real_cats_np, real_seqs_np, real_masks_np,
             gen_nums_np, gen_cats_np, gen_seqs_np,
@@ -372,19 +399,45 @@ class Trainer:
 
         return metrics, tstr, gen_time
 
-    def save_checkpoint(self, epoch):
-        save_path = os.path.join(self.save_dir, 'checkpoints', f'model_epoch_{epoch}.pt')
-        torch.save({
+    def validate_dependency_behavior(self, dataloader):
+        dbevaluator = DependencyBehaviorEvaluator(self.system, config, self.device)
+        return dbevaluator.run_all(dataloader)
+
+    def validate_scenario_contrast(self, dataloader=None):
+        """
+        Profile-state contrast (cross-sectional matched groups).
+        Preferred entry is the standalone script (no weights needed):
+
+            python run_scenario_contrast.py --dataname <fannie_mae|home_credit|private>
+
+        Kept here so training code can point to the new protocol. The old
+        +/-1.5 sigma DependencyBehaviorEvaluator remains for appendix contrast.
+        """
+        print(
+            "[Scenario Contrast] Use standalone entry instead of dataloader path:\n"
+            "  python run_scenario_contrast.py --dataname %s" % getattr(config, "dataname", "<dataname>")
+        )
+        return None
+
+    def save_checkpoint(self, epoch, is_best=False):
+        state = {
             'epoch': epoch,
             'system_state': self.system.state_dict(),
             'optimizer_state': self.optimizer.state_dict(),
             'scheduler_state': self.scheduler.state_dict(),
             'history': self.history,
-        }, save_path)
-        print(f"checkpoint saved: {save_path}")
+            'best_val_loss': self.best_val_loss
+        }
+
+        # 🎯 核心升级：如果是历史最低 val_loss，额外保存一份专用的 best_model.pt
+        if is_best:
+            best_path = os.path.join(self.save_dir, 'checkpoints', 'best_model.pt')
+            torch.save(state, best_path)
+            print(
+                f"🌟 [New Best Model] Epoch {epoch} 刷新最佳验证集损失 (Val Loss: {self.best_val_loss:.6f})，已保存至: {best_path}")
 
     def load_checkpoint(self, path):
-        checkpoint = torch.load(path, map_location=self.device)
+        checkpoint = torch.load(path, map_location=self.device, weights_only=False)
         self.system.load_state_dict(checkpoint['system_state'])
         self.optimizer.load_state_dict(checkpoint['optimizer_state'])
         self.scheduler.load_state_dict(checkpoint['scheduler_state'])

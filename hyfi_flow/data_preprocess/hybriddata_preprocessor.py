@@ -32,7 +32,6 @@ class HybridDataPreprocessor:
     def fit_transform_seq_data(self, common_ids, df_seq_filtered, id_col, id_to_index, seq_col, seq_columns):
         for col in seq_columns:
             scaler = StandardScaler()
-            # 获取该特征在整个数据集里的所有有效值进行全局拟合
             all_valid_vals = df_seq_filtered[col].dropna().values.reshape(-1, 1)
             if len(all_valid_vals) > 0:
                 scaler.fit(all_valid_vals)

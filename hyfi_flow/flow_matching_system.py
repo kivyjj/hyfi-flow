@@ -71,8 +71,13 @@ class FlowMatchingSystem(nn.Module):
             masked_sq_diff = sq_diff * valid_seq_padding_mask
             valid_elements = valid_seq_padding_mask.sum().clamp(min=1.0)
             loss_recon_seq = masked_sq_diff.sum() / valid_elements
+            diff_pred = out_seq[:, 1:, :] - out_seq[:, :-1, :]
+            diff_true = seq_data[:, 1:, :] - seq_data[:, :-1, :]
+            mask_diff = valid_seq_padding_mask[:, 1:, :] * valid_seq_padding_mask[:, :-1, :]
+            total_seq_loss = loss_recon_seq
+            w = config.DATASET_LOSS_WEIGHTS.get(config.dataname, {'num': 1.0, 'cat': 1.0, 'seq': 1.0})
+            total_recon_loss = w['num'] * loss_recon_num + w['cat'] * loss_recon_cat + w['seq'] * total_seq_loss
 
-            total_recon_loss = loss_recon_num + loss_recon_cat + loss_recon_seq
             # Flow Matching loss
             flow_loss = self.compute_flow_loss(z1)
             # distribution loss
@@ -92,7 +97,6 @@ class FlowMatchingSystem(nn.Module):
             return total_loss, losses, z1
 
         elif mode == 'generate_uncond':
-            # start form noise
             z = torch.randn(config.num_samples, config.latent_dim, device=device)
             # ODE
             steps = 50

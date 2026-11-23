@@ -13,6 +13,9 @@ import matplotlib
 matplotlib.use('TkAgg')
 import matplotlib.pyplot as plt
 import seaborn as sns
+from pathlib import Path
+FILE_DIR = Path(__file__).parent
+ROOT = FILE_DIR.parent
 import warnings
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 import os
@@ -103,12 +106,11 @@ def inverse_transform_sequence(seq_scalers, seq_data_3d, seq_columns):
     return restored_seq
 
 def showFigure():
-    sns.set_style("whitegrid")  # 加一点淡淡的网格线，帮助审稿人看趋势
+    sns.set_style("whitegrid")
     plt.rcParams['font.family'] = 'serif'
     plt.rcParams['axes.linewidth'] = 1.2
 
     def smooth(y, box_pts=5):
-        """简单的滑动平均平滑"""
         box = np.ones(box_pts) / box_pts
         y_smooth = np.convolve(y, box, mode='same')
         y_smooth[:box_pts] = y[:box_pts]
@@ -116,7 +118,8 @@ def showFigure():
         return y_smooth
 
     def load_wb_csv(csv_path):
-        df = pd.read_csv(csv_path)
+        full_path = ROOT / csv_path
+        df = pd.read_csv(full_path)
         val_cols = [c for c in df.columns if c not in ['Step', 'MIN', 'MAX']]
         if len(val_cols) > 0:
             y_values = df[val_cols[0]].values
@@ -124,10 +127,6 @@ def showFigure():
             y_values = df.iloc[:, -1].values
         return y_values
 
-    # ---------------------------------------------------------
-    # 读取 W&B 下载的真实 CSV 数据
-    # ---------------------------------------------------------
-    # 1. Home Credit 真实数据 (主 Benchmark)
     hc_tot_train = load_wb_csv(config.wandb_csv_path + 'hc_train_loss.csv')
     hc_tot_val = load_wb_csv(config.wandb_csv_path + 'hc_val_loss.csv')
     hc_recon = load_wb_csv(config.wandb_csv_path + 'hc_recon_loss.csv')
@@ -135,7 +134,6 @@ def showFigure():
     hc_dist = load_wb_csv(config.wandb_csv_path + 'hc_dist_loss.csv')
     steps_hc = np.arange(len(hc_tot_train))
 
-    # 2. Fannie Mae 真实数据
     fm_tot_train = load_wb_csv(config.wandb_csv_path + 'fm_train_loss.csv')
     fm_tot_val = load_wb_csv(config.wandb_csv_path + 'fm_val_loss.csv')
     fm_recon = load_wb_csv(config.wandb_csv_path + 'fm_recon_loss.csv')
@@ -143,7 +141,6 @@ def showFigure():
     fm_dist = load_wb_csv(config.wandb_csv_path + 'fm_dist_loss.csv')
     steps_fm = np.arange(len(fm_tot_train))
 
-    # 3. Private Data 真实数据
     pv_tot_train = load_wb_csv(config.wandb_csv_path + 'pv_train_loss.csv')
     pv_tot_val = load_wb_csv(config.wandb_csv_path + 'pv_val_loss.csv')
     pv_recon = load_wb_csv(config.wandb_csv_path + 'pv_recon_loss.csv')
@@ -151,18 +148,15 @@ def showFigure():
     pv_dist = load_wb_csv(config.wandb_csv_path + 'pv_dist_loss.csv')
     steps_pv = np.arange(len(pv_tot_train))
 
-    # ---------------------------------------------------------
-    # 开始画 3x4 的大图
-    # ---------------------------------------------------------
     fig, axes = plt.subplots(3, 4, figsize=(22, 13.5))
 
-    color_train = '#1f77b4'  # 科技蓝
-    color_val = '#ff7f0e'    # 活力橙
-    color_recon = '#2ca02c'  # 护眼绿
-    color_flow = '#d62728'   # 警告红
-    color_dist = '#9467bd'   # 高级紫
+    color_train = '#1f77b4'
+    color_val = '#ff7f0e'
+    color_recon = '#2ca02c'
+    color_flow = '#d62728'
+    color_dist = '#9467bd'
 
-    # ==================== 第 1 行：Home Credit (Main Benchmark) ====================
+    # ==================== Home Credit (Main Benchmark) ====================
     ax = axes[0, 0]
     ax.plot(steps_hc, smooth(hc_tot_train), label='Training Loss', color=color_train, linewidth=2.5)
     ax.plot(steps_hc, smooth(hc_tot_val), label='Validation Loss', color=color_val, linewidth=2.5, linestyle='--')
@@ -191,7 +185,7 @@ def showFigure():
     ax.bar_label(bars, fmt='%.3f', padding=3, fontsize=13, fontweight='bold')
     ax.set_title("(d) Latent Manifold Quality", fontweight='bold', fontsize=13)
 
-    # ==================== 第 2 行：Fannie Mae (Public Dataset 2) ====================
+    # ==================== Fannie Mae (Public Dataset 2) ====================
     ax = axes[1, 0]
     ax.plot(steps_fm, smooth(fm_tot_train), label='Training Loss', color=color_train, linewidth=2.5)
     ax.plot(steps_fm, smooth(fm_tot_val), label='Validation Loss', color=color_val, linewidth=2.5, linestyle='--')
@@ -219,7 +213,7 @@ def showFigure():
     ax.bar_label(bars, fmt='%.3f', padding=3, fontsize=13, fontweight='bold')
     ax.set_title("(h) Latent Manifold Quality", fontweight='bold', fontsize=13)
 
-    # ==================== 第 3 行：Private Dataset (Proprietary) ====================
+    # ==================== Private Dataset (Proprietary) ====================
     ax = axes[2, 0]
     ax.plot(steps_pv, smooth(pv_tot_train), label='Training Loss', color=color_train, linewidth=2.5)
     ax.plot(steps_pv, smooth(pv_tot_val), label='Validation Loss', color=color_val, linewidth=2.5, linestyle='--')
@@ -250,18 +244,14 @@ def showFigure():
     ax.bar_label(bars, fmt='%.3f', padding=3, fontsize=13, fontweight='bold')
     ax.set_title("(l) Latent Manifold Quality", fontweight='bold', fontsize=13)
 
-    # ---------------------------------------------------------
-    # 全局美化与输出
-    # ---------------------------------------------------------
     for ax in axes.flat:
-        # 隐藏上方和右侧的边框，保留干净的学术感 (对于使用了 twinx 的子图，保留双侧 Y 轴)
         ax.spines['top'].set_visible(False)
         ax.spines['right'].set_visible(False)
 
     plt.tight_layout()
     plt.savefig("training_dynamics_3x4.pdf", dpi=300, bbox_inches='tight')
     plt.show()
-    print("✅ 高清训练动态图 (PDF) 绘制完成！")
+    print("✅ PDF done！")
 
 if __name__ == '__main__':
     showFigure()

@@ -29,45 +29,45 @@ class Config:
     temperature: float = 1.0
 
     # Fannie Mae
-    # id_col: str = 'Loan_Identifier'
-    # num_columns = ['Orig_Interest_Rate', 'Orig_UPB', 'Orig_Loan_Term', 'Orig_LTV', 'Num_Borrowers', 'DTI', 'Borrower_Credit_Score_Orig']
-    # cat_columns = ['Channel', 'Servicer_Name', 'First_Time_Home_Buyer_Ind', 'Loan_Purpose', 'Property_Type', 'Property_State', 'Amortization_Type', 'Curr_Loan_Delinq_Status']
-    # seq_col: str = 'Monthly_Rpt_Prd'
-    # seq_columns = ['Total_Principal_Curr']
-    # table_dim: int = 15
-    # table_num_dim: int = 7
-    # table_cat_dim: int = 8
-    # seq_dim: int = 1
-    # seq_len: int = 9
-    # is_categorical_target = False
-    # target_col_idx = 1
+    id_col: str = 'Loan_Identifier'
+    num_columns = ['Orig_Interest_Rate', 'Orig_UPB', 'Orig_Loan_Term', 'Orig_LTV', 'Num_Borrowers', 'DTI', 'Borrower_Credit_Score_Orig']
+    cat_columns = ['Channel', 'Servicer_Name', 'First_Time_Home_Buyer_Ind', 'Loan_Purpose', 'Property_Type', 'Property_State', 'Amortization_Type', 'Curr_Loan_Delinq_Status']
+    seq_col: str = 'Monthly_Rpt_Prd'
+    seq_columns = ['Total_Principal_Curr']
+    table_dim: int = 15
+    table_num_dim: int = 7
+    table_cat_dim: int = 8
+    seq_dim: int = 1
+    seq_len: int = 9
+    is_categorical_target = False
+    target_col_idx = 1
 
     # HOME CREDIT
-    id_col: str = 'SK_ID_CURR'
-    num_columns = [
-        'EXT_SOURCE_1', 'EXT_SOURCE_2', 'EXT_SOURCE_3',
-        'AMT_INCOME_TOTAL', 'AMT_CREDIT', 'AMT_ANNUITY',
-        'DAYS_BIRTH', 'DAYS_EMPLOYED', 'DAYS_ID_PUBLISH'
-    ]
-    cat_columns = [
-        'CODE_GENDER', 'FLAG_OWN_CAR', 'FLAG_OWN_REALTY',
-        'NAME_INCOME_TYPE', 'NAME_EDUCATION_TYPE', 'NAME_FAMILY_STATUS'
-    ]
-    seq_col: str = 'MONTHS_BALANCE'
-    seq_columns = [
-        'AMT_BALANCE', 'AMT_CREDIT_LIMIT_ACTUAL', 'AMT_DRAWINGS_ATM_CURRENT',
-        'AMT_DRAWINGS_CURRENT', 'AMT_PAYMENT_TOTAL_CURRENT', 'CNT_DRAWINGS_CURRENT',
-        'SK_DPD'
-    ]
-    target_col: str = 'TARGET'
-    table_dim: int = 15
-    table_num_dim: int = 9
-    table_cat_dim: int = 6
-    seq_dim: int = 7
-    seq_len: int = 24
-    max_seq_len = 24
-    is_categorical_target = True
-    target_col_idx = 1
+    # id_col: str = 'SK_ID_CURR'
+    # num_columns = [
+    #     'EXT_SOURCE_1', 'EXT_SOURCE_2', 'EXT_SOURCE_3',
+    #     'AMT_INCOME_TOTAL', 'AMT_CREDIT', 'AMT_ANNUITY',
+    #     'DAYS_BIRTH', 'DAYS_EMPLOYED', 'DAYS_ID_PUBLISH'
+    # ]
+    # cat_columns = [
+    #     'CODE_GENDER', 'FLAG_OWN_CAR', 'FLAG_OWN_REALTY',
+    #     'NAME_INCOME_TYPE', 'NAME_EDUCATION_TYPE', 'NAME_FAMILY_STATUS'
+    # ]
+    # seq_col: str = 'MONTHS_BALANCE'
+    # seq_columns = [
+    #     'AMT_BALANCE', 'AMT_CREDIT_LIMIT_ACTUAL', 'AMT_DRAWINGS_ATM_CURRENT',
+    #     'AMT_DRAWINGS_CURRENT', 'AMT_PAYMENT_TOTAL_CURRENT', 'CNT_DRAWINGS_CURRENT',
+    #     'SK_DPD'
+    # ]
+    # target_col: str = 'TARGET'
+    # table_dim: int = 15
+    # table_num_dim: int = 9
+    # table_cat_dim: int = 6
+    # seq_dim: int = 7
+    # seq_len: int = 24
+    # max_seq_len = 24
+    # is_categorical_target = True
+    # target_col_idx = 1
 
     # private data
     # id_col: str = 'GRZH'
@@ -87,10 +87,13 @@ class Config:
 
     save_dir: str = 'dataset/output'
 
-    # data_path_table: str = "dataset/input/fannie_mae_tabular.csv"
-    # data_path_seq: str = "dataset/input/fannie_mae_sequence.csv"
-    data_path_table = "./dataset/input/home_credit_tabular.csv"
-    data_path_seq = "./dataset/input/home_credit_sequence.csv"
+    dataname: str = "fannie_mae"
+    data_path_table: str = "dataset/input/fannie_mae_tabular.csv"
+    data_path_seq: str = "dataset/input/fannie_mae_sequence.csv"
+    # dataname: str = "home_credit"
+    # data_path_table = "./dataset/input/home_credit_tabular.csv"
+    # data_path_seq = "./dataset/input/home_credit_sequence.csv"
+    # dataname: str = "private"
     # data_path_table: str = "dataset/input/static.csv"
     # data_path_seq: str = "dataset/input/tempo.csv"
     FANNIE_MAE_SAMPLE_SIZE: Optional[int] = 50000
